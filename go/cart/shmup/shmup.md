@@ -38,25 +38,21 @@
 - [ ] Create bullet object
 - [ ] Add fire-button support
 - [ ] Implement bullet movement
-- [ ] Remove bullets when off-screen
-- [ ] Add fire-rate limit
-- [ ] Test continuous shooting
 
 ---
 
 ## Episode 5 - Animation
 
-- [ ] Create animation system (ship banking, jet flame animation)
-- [ ] Animate player ship
-- [ ] Animate gun blast
+- [-] Create animation system (ship banking, jet flame animation)
+- [-] Animate player ship
+- [-] Animate gun blast
 
 ---
 
 ## Episode 6 - Health UI
 
 - [ ] Create health variable
-- [ ] Draw health bar
-- [ ] Display player status
+- [-] Draw health bar
 - [ ] Update UI when damaged
 - [ ] Test health lifecycle
 
@@ -64,18 +60,17 @@
 
 ## Episode 7 - Starfield
 
-- [ ] Create starfield background (should be static)
-- [ ] Add scrolling stars
-- [ ] Implement parallax effect
+- [-] Create starfield background (should be static)
+- [-] Add scrolling stars
+- [-] Implement parallax effect
 
 ---
 
 ## Episode 8 - Animating Stars
 
-- [ ] Add star animations
-- [ ] Create twinkling effects
-- [ ] Add different star speeds
-- [ ] Star depth perception
+- [-] Add star animations
+- [-] Add different star speeds
+- [-] Star depth perception
 
 ---
 

@@ -896,7 +896,7 @@ func Init() {
 
 var initialized bool
 
-//go:linkname wasmEntryReactor runtime.wasmEntryReactor
+//go:linkname wasmEntryReactor _initialize
 func wasmEntryReactor()
 
 // TinyGo requires a main function; this links it into package main so user
