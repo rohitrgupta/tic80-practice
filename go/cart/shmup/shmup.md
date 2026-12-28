@@ -68,7 +68,7 @@
 
 ## Episode 8 - Animating Stars
 
-- [-] Add star animations
+- [-] Add star-field animations
 - [-] Add different star speeds
 - [-] Star depth perception
 
@@ -76,32 +76,28 @@
 
 ## Episode 9 - Game Over
 
-- [ ] Detect player death
-- [ ] Create game-over state
-- [ ] Display game-over screen
-- [ ] Add restart functionality
-- [ ] Reset gameplay state
+- [-] Detect player death (when hearts become 0)
+- [-] Create game-over state
+- [-] Display game-over screen
+- [-] Add restart functionality
+- [-] Reset gameplay state
 
 ---
 
 ## Episode 10 - More Bullets
 
-- [ ] create object for bullet
-- [ ] Create multiple bullet types
-- [ ] Refactor projectile management
-- [ ] Add projectile effects
-- [ ] Improve firing system
-- [ ] Optimize projectile updates
+- [-] create object for bullet
+- [ ] Create multiple bullets
 
 ---
 
 ## Episode 11 - Enemies
 
-- [ ] Create enemy object
-- [ ] Spawn enemies
-- [ ] Implement enemy movement
-- [ ] Draw enemy sprites
-- [ ] Remove enemies when destroyed
+- [-] Create enemy object
+- [-] Spawn enemies
+- [-] Implement enemy movement
+- [-] Draw enemy sprites
+- [-] Remove enemies when destroyed
 
 ---
 
@@ -119,7 +115,7 @@
 
 - [ ] Add damage cooldown
 - [ ] Implement invulnerability timer
-- [ ] Add flashing visual effect
+- [ ] Add flashing visual effect(why?)
 - [ ] Prevent repeated damage
 - [ ] Test recovery flow
 
@@ -130,7 +126,6 @@
 - [ ] Create explosion object
 - [ ] Trigger explosions on enemy death
 - [ ] Animate explosion frames
-- [ ] Clean up finished explosions
 - [ ] Balance visual timing
 
 ---
@@ -140,7 +135,6 @@
 - [ ] Improve explosion visuals
 - [ ] Add particles
 - [ ] Create size variations
-- [ ] Enhance animation timing
 - [ ] Reuse particle system
 
 ---

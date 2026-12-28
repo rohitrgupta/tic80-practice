@@ -2,11 +2,11 @@ package main
 
 import (
 	"cart/tic80"
-	"strconv"
 )
 
 type Player struct {
-	X, Y int32
+	X, Y           int32
+	SpeedX, SpeedY float32
 }
 
 type Star struct {
@@ -50,7 +50,7 @@ var (
 	seed         uint32 = 0x1EC4B1B7
 	mode         MODE   = ModeInit
 	t            int32
-	player             = Player{X: 64, Y: 100}
+	player             = Player{X: 64, Y: 100, SpeedX: 0, SpeedY: 0}
 	playerHealth       = 3
 	playerSprite int32 = 2
 	JetFlame     int32 = 6
@@ -123,10 +123,32 @@ func draw() {
 		Transparent: transparent0,
 		Scale:       1,
 	}
+	DrawBackgroung(opts)
+	// tic80.Spr(16, bullet.X, bullet.Y, opts)
+	for _, bullet := range bullets {
+		if bullet.ToBeRemoved {
+			continue
+		}
+		tic80.Spr(16, int32(bullet.X), int32(bullet.Y), opts)
+	}
+	for _, enemy := range enemies {
+		if enemy.ToBeRemoved {
+			continue
+		}
+		tic80.Spr(enemy.Sprite, int32(enemy.X), int32(enemy.Y), opts)
+	}
+
+	tic80.Spr(playerSprite, player.X, player.Y, opts)
+	tic80.Spr(JetFlame, player.X, player.Y+8, opts)
+	if GunBlast > 0 {
+		tic80.Circ(player.X+4, player.Y-2, GunBlast, 4)
+	}
+
+}
+
+func DrawBackgroung(opts tic80.SpriteOptions) {
 	tic80.Cls(0)
 	tic80.Rectb(0, 0, 128, 128, 7)
-	tic80.Print(strconv.Itoa(len(bullets)), 10, 10)
-	tic80.Pix(20, 20, 7)
 	for _, star := range Stars {
 		color := uint8(15)
 		if star.SpeedY > .66 {
@@ -144,25 +166,6 @@ func draw() {
 		}
 		tic80.Spr(helthSprite, int32(i*9)+2, 2, opts)
 	}
-	tic80.Spr(playerSprite, player.X, player.Y, opts)
-	tic80.Spr(JetFlame, player.X, player.Y+8, opts)
-	// tic80.Spr(16, bullet.X, bullet.Y, opts)
-	for _, bullet := range bullets {
-		if bullet.ToBeRemoved {
-			continue
-		}
-		tic80.Spr(16, int32(bullet.X), int32(bullet.Y), opts)
-	}
-	for _, enemy := range enemies {
-		if enemy.ToBeRemoved {
-			continue
-		}
-		tic80.Spr(enemy.Sprite, int32(enemy.X), int32(enemy.Y), opts)
-	}
-
-	if GunBlast > 0 {
-		tic80.Circ(player.X+4, player.Y-2, GunBlast, 4)
-	}
 }
 
 func draw_Welcome() {
@@ -177,43 +180,11 @@ func draw_GameOver() {
 
 func update() {
 	t++
-	for i := 0; i < len(Stars); i++ {
-		Stars[i].Y += Stars[i].SpeedY
-		if Stars[i].Y > 128 {
-			Stars[i].Y = 0
-			Stars[i].X = float32(nextRand() % 128)
-		}
-	}
+	newFunction()
 
-	if len(enemies) == 0 {
-		enemies = append(enemies, Enemy{
-			X:           float32(nextRand() % 128),
-			Y:           0,
-			ToBeRemoved: false,
-			Sprite:      21,
-			SpeedY:      float32(nextRand()%128)/128.0 + 0.5,
-		})
-	}
+	updateEnemies()
 
-	for i := 0; i < len(enemies); i++ {
-		enemies[i].Y += enemies[i].SpeedY
-		if enemies[i].Y > 128 {
-			enemies[i].ToBeRemoved = true
-		}
-	}
-	for i := len(enemies) - 1; i >= 0; i-- {
-		if enemies[i].ToBeRemoved {
-			enemies = removeFastEnemy(enemies, i)
-			i--
-		}
-	}
-
-	for i := len(bullets) - 1; i >= 0; i-- {
-		if bullets[i].ToBeRemoved {
-			bullets = removeFastBullets(bullets, i)
-			i--
-		}
-	}
+	updateBullets()
 
 	if GunBlast > 0 {
 		GunBlast--
@@ -222,41 +193,19 @@ func update() {
 	if JetFlame > 10 {
 		JetFlame = 6
 	}
-	playerSprite = 2
-	if tic80.Btn(tic80.BTN_UP) {
-		player.Y--
-	}
-	if tic80.Btn(tic80.BTN_DOWN) {
-		player.Y++
-	}
-	if tic80.Btn(tic80.BTN_LEFT) {
-		player.X--
-		playerSprite = 1
-	}
-	if tic80.Btn(tic80.BTN_RIGHT) {
-		player.X++
-		playerSprite = 3
-	}
-	if tic80.Btnp(tic80.BTN_A) {
-		bullets = append(bullets, Bullet{
-			X:           float32(player.X),
-			Y:           float32(player.Y - 8),
-			ToBeRemoved: false,
-		})
-		GunBlast = 5
-	}
-	if tic80.Btnp(tic80.BTN_B) {
-		playerHealth--
-		if playerHealth <= 0 {
-			mode = ModeGameOver
-		}
-	}
 
-	// Update bullet position
-	for i := 0; i < len(bullets); i++ {
-		bullets[i].Y = bullets[i].Y - 2
-		if bullets[i].Y < -10 {
-			bullets[i].ToBeRemoved = true
+	processInput()
+
+	if player.SpeedY != 0 {
+		player.Y += int32(player.SpeedY)
+	}
+	playerSprite = 2
+	if player.SpeedX != 0 {
+		player.X += int32(player.SpeedX)
+		if player.SpeedX < 0 {
+			playerSprite = 1
+		} else if player.SpeedX > 0 {
+			playerSprite = 3
 		}
 	}
 
@@ -271,5 +220,91 @@ func update() {
 	}
 	if player.Y > 120 {
 		player.Y = 120
+	}
+}
+
+func processInput() {
+	player.SpeedX = 0
+	player.SpeedY = 0
+	if tic80.Btn(tic80.BTN_UP) {
+		player.SpeedY = -1
+	}
+	if tic80.Btn(tic80.BTN_DOWN) {
+		player.SpeedY = 1
+	}
+	if tic80.Btn(tic80.BTN_LEFT) {
+		player.SpeedX = -1
+	}
+	if tic80.Btn(tic80.BTN_RIGHT) {
+		player.SpeedX = 1
+	}
+	if tic80.Btnp(tic80.BTN_A) {
+		shootBoolet()
+	}
+	if tic80.Btnp(tic80.BTN_B) {
+		playerHealth--
+		if playerHealth <= 0 {
+			mode = ModeGameOver
+		}
+	}
+}
+
+func shootBoolet() {
+	bullets = append(bullets, Bullet{
+		X:           float32(player.X),
+		Y:           float32(player.Y - 8),
+		ToBeRemoved: false,
+	})
+	GunBlast = 5
+}
+
+func updateBullets() {
+	for i := len(bullets) - 1; i >= 0; i-- {
+		if bullets[i].ToBeRemoved {
+			bullets = removeFastBullets(bullets, i)
+			i--
+		}
+	}
+	// Update bullet position
+	for i := 0; i < len(bullets); i++ {
+		bullets[i].Y = bullets[i].Y - 2
+		if bullets[i].Y < -10 {
+			bullets[i].ToBeRemoved = true
+		}
+	}
+}
+
+func updateEnemies() {
+	if len(enemies) == 0 {
+		enemies = append(enemies, Enemy{
+			X:           float32(nextRand() % 128),
+			Y:           0,
+			ToBeRemoved: false,
+			Sprite:      21,
+			SpeedY:      float32(nextRand()%128)/128.0 + 0.5,
+		})
+	}
+	for i := 0; i < len(enemies); i++ {
+		enemies[i].Y += enemies[i].SpeedY
+		if enemies[i].Y > 128 {
+			enemies[i].ToBeRemoved = true
+		}
+	}
+
+	for i := len(enemies) - 1; i >= 0; i-- {
+		if enemies[i].ToBeRemoved {
+			enemies = removeFastEnemy(enemies, i)
+			i--
+		}
+	}
+}
+
+func newFunction() {
+	for i := 0; i < len(Stars); i++ {
+		Stars[i].Y += Stars[i].SpeedY
+		if Stars[i].Y > 128 {
+			Stars[i].Y = 0
+			Stars[i].X = float32(nextRand() % 128)
+		}
 	}
 }

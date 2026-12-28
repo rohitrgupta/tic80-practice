@@ -1,34 +1,7 @@
--- desc:   WASM Introduction
+-- desc:   Golang Shump
 -- script: wasm
 
-"""""""""""""""""""""""""""""""""""""""
-WASM is a binary format. The demo
-binary code is embedded in this
-cartridge, the source code is not.
-Run the cart to see the demo.
 
-This demo exits for completeness, but
-you can't (yet) develop WASM projects
-using the built-in editor.
-
-The code used to build this project
-can be found in the TIC-80 repo:
-
-https://github.com/nesbox/TIC-80
-/demos/wasm/
-
-This demo was built with Go, but many
-languages are supported. You simply
-build your project with your external
-compiler, then import the final WASM
-binary into your cartridge:
-
-  import binary out.wasm
-
-To learn more visit our Wiki and
-the 'Getting Started with WASM' page.
-
-"
 -- <TILES>
 -- 001:0001100000122100001221000112231001cb22100188221001ee211000144100
 -- 002:00011000001221000012210001322310032cb23002288220012ee21000144100
@@ -40,6 +13,10 @@ the 'Getting Started with WASM' page.
 -- 013:0220022022222222222222222222222202222220002222000002200000000000
 -- 014:0220022020022002200000022000000202000020002002000002200000000000
 -- 016:0033330003444430344cc44334cccc4334cccc43344cc4430344443000333300
+-- 021:06600660665665666555555665cc8c5605c88c50006cc6000606606006000060
+-- 022:06600660665665666555555665cc8c5605c88c50006cc6000606606060000006
+-- 023:06600660665665666555555665cc8c5605c88c50006cc6000606606006000060
+-- 024:06600660665665666555555665cc8c5605c88c50006cc6000606606006600660
 -- </TILES>
 
 -- <WAVES>
