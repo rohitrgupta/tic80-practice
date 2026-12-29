@@ -55,6 +55,13 @@ func main() {
 		kind = "tiles"
 	}
 	fmt.Printf("Packed %d %s into %s\n", count, kind, *output)
+	if *mapMode {
+		fmt.Printf("Wrote tile map to %s\n", mapOutputPath(*output))
+	}
+}
+
+func mapOutputPath(outputPath string) string {
+	return strings.TrimSuffix(outputPath, filepath.Ext(outputPath)) + ".txt"
 }
 
 func run(inputPath, outputPath, background string, mapMode bool) (int, error) {
@@ -72,8 +79,9 @@ func run(inputPath, outputPath, background string, mapMode bool) (int, error) {
 		return 0, fmt.Errorf("read input: %w", err)
 	}
 	var sprites []sprite
+	var tileMap [][]int
 	if mapMode {
-		sprites = extractMap(img, bg)
+		sprites, tileMap = extractMap(img, bg)
 	} else {
 		sprites = extract(img, bg)
 	}
@@ -91,6 +99,36 @@ func run(inputPath, outputPath, background string, mapMode bool) (int, error) {
 			err = errors.Join(err, fmt.Errorf("remove incomplete output: %w", removeErr))
 		}
 		return 0, fmt.Errorf("write output: %w", err)
+	}
+	if mapMode {
+		mapPath := mapOutputPath(outputPath)
+		mapFile, err := os.OpenFile(mapPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if err != nil {
+			if removeErr := os.Remove(outputPath); removeErr != nil {
+				err = errors.Join(err, fmt.Errorf("remove output: %w", removeErr))
+			}
+			return 0, fmt.Errorf("create map output: %w", err)
+		}
+		var text strings.Builder
+		for _, row := range tileMap {
+			for x, index := range row {
+				if x > 0 {
+					text.WriteByte(' ')
+				}
+				fmt.Fprint(&text, index)
+			}
+			text.WriteByte('\n')
+		}
+		_, writeErr := mapFile.WriteString(text.String())
+		closeErr := mapFile.Close()
+		if err := errors.Join(writeErr, closeErr); err != nil {
+			for _, path := range []string{mapPath, outputPath} {
+				if removeErr := os.Remove(path); removeErr != nil {
+					err = errors.Join(err, fmt.Errorf("remove incomplete output %s: %w", path, removeErr))
+				}
+			}
+			return 0, fmt.Errorf("write map output: %w", err)
+		}
 	}
 	return len(sprites), nil
 }
@@ -145,12 +183,14 @@ func imageAndBackground(source image.Image, background *color.NRGBA) (*image.NRG
 	return img, bg
 }
 
-func extractMap(source image.Image, background *color.NRGBA) []sprite {
+func extractMap(source image.Image, background *color.NRGBA) ([]sprite, [][]int) {
 	img, bg := imageAndBackground(source, background)
 	bounds := img.Bounds()
 	var sprites []sprite
-	seen := make(map[spriteKey]bool)
+	var tileMap [][]int
+	seen := make(map[spriteKey]int)
 	for y := 0; y < bounds.Dy(); y += unit {
+		var row []int
 		for x := 0; x < bounds.Dx(); x += unit {
 			tile := image.NewNRGBA(image.Rect(0, 0, unit, unit))
 			hasForeground := false
@@ -164,17 +204,21 @@ func extractMap(source image.Image, background *color.NRGBA) []sprite {
 				}
 			}
 			if !hasForeground {
+				row = append(row, -1)
 				continue
 			}
 			key := canonicalKey(tile)
-			if seen[key] {
-				continue
+			index, ok := seen[key]
+			if !ok {
+				index = len(sprites)
+				seen[key] = index
+				sprites = append(sprites, sprite{pixels: tile})
 			}
-			seen[key] = true
-			sprites = append(sprites, sprite{pixels: tile})
+			row = append(row, index)
 		}
+		tileMap = append(tileMap, row)
 	}
-	return sprites
+	return sprites, tileMap
 }
 
 func extract(source image.Image, background *color.NRGBA) []sprite {

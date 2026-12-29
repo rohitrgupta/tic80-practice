@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -123,7 +124,7 @@ func TestExtractMapGridMirrorsAndPadding(t *testing.T) {
 	img.SetNRGBA(20, 29, red)
 	img.SetNRGBA(21, 29, red)
 
-	sprites := extractMap(img, &green)
+	sprites, tileMap := extractMap(img, &green)
 	if len(sprites) != 4 {
 		t.Fatalf("got %d tiles, want 4 after removing mirrors and blank cells", len(sprites))
 	}
@@ -141,6 +142,10 @@ func TestExtractMapGridMirrorsAndPadding(t *testing.T) {
 	if sprites[2].pixels.NRGBAAt(0, 1) != red || sprites[2].pixels.NRGBAAt(0, 3).A != 0 ||
 		sprites[3].pixels.NRGBAAt(2, 1) != red || sprites[3].pixels.NRGBAAt(0, 1).A != 0 {
 		t.Error("bottom edge padding, background removal, or tile-relative positions were lost")
+	}
+	want := [][]int{{0, 0, 0, 0, 1}, {2, 3, -1, -1, -1}}
+	if !reflect.DeepEqual(tileMap, want) {
+		t.Errorf("tile map = %v, want %v", tileMap, want)
 	}
 }
 
@@ -175,8 +180,82 @@ func TestRunMapMode(t *testing.T) {
 		color.NRGBAModel.Convert(packed.At(8, 0)) != blue {
 		t.Error("map output did not preserve both touching tiles")
 	}
+	mapData, err := os.ReadFile(filepath.Join(dir, "tiles.txt"))
+	if err != nil || string(mapData) != "0 1\n" {
+		t.Errorf("map output = %q, %v; want %q", mapData, err, "0 1\n")
+	}
 	if count, err := run(input, filepath.Join(dir, "filtered.png"), "#ff0000", true); err != nil || count != 1 {
 		t.Fatalf("map with one remaining tile = %d, %v; want 1, nil", count, err)
+	}
+	mapData, err = os.ReadFile(filepath.Join(dir, "filtered.txt"))
+	if err != nil || string(mapData) != "-1 0\n" {
+		t.Errorf("filtered map = %q, %v; want %q", mapData, err, "-1 0\n")
+	}
+}
+
+func TestRunMapProtectsExistingTextFile(t *testing.T) {
+	dir := t.TempDir()
+	input, output := filepath.Join(dir, "input.png"), filepath.Join(dir, "packed.png")
+	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
+	img.SetNRGBA(0, 0, red)
+	var data bytes.Buffer
+	if err := png.Encode(&data, img); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(input, data.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mapPath := filepath.Join(dir, "packed.txt")
+	if err := os.WriteFile(mapPath, []byte("existing"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(input, output, "transparent", true); err == nil {
+		t.Fatal("existing map output was accepted")
+	}
+	if _, err := os.Stat(output); !os.IsNotExist(err) {
+		t.Errorf("PNG output remains after map creation failure: %v", err)
+	}
+	if got, err := os.ReadFile(mapPath); err != nil || string(got) != "existing" {
+		t.Errorf("existing map = %q, %v", got, err)
+	}
+}
+
+func TestRunMapTileNumbersAcrossSheetRows(t *testing.T) {
+	dir := t.TempDir()
+	input, output := filepath.Join(dir, "input.png"), filepath.Join(dir, "packed.png")
+	img := image.NewNRGBA(image.Rect(0, 0, 17*unit, unit))
+	for i := 0; i < 17; i++ {
+		img.SetNRGBA(i*unit, 0, color.NRGBA{R: uint8(i + 1), A: 255})
+	}
+	file, err := os.Create(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(file, img); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if count, err := run(input, output, "transparent", true); err != nil || count != 17 {
+		t.Fatalf("run = %d, %v; want 17, nil", count, err)
+	}
+	mapData, err := os.ReadFile(filepath.Join(dir, "packed.txt"))
+	if err != nil || string(mapData) != "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16\n" {
+		t.Fatalf("map output = %q, %v", mapData, err)
+	}
+	file, err = os.Open(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	packed, err := png.Decode(file)
+	file.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if packed.Bounds() != image.Rect(0, 0, 16*unit, 2*unit) ||
+		color.NRGBAModel.Convert(packed.At(0, unit)) != (color.NRGBA{R: 17, A: 255}) {
+		t.Error("tile 16 was not placed at the start of the second sheet row")
 	}
 }
 

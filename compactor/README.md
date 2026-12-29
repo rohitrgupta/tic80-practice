@@ -43,8 +43,12 @@ transparently. The same background setting applies; cells with no foreground
 are omitted, and identical or mirrored cells are deduplicated. Comparison
 includes the entire 8×8 cell, so a change in a pixel's position within the
 cell is retained unless it is an exact mirror. Only the first orientation is
-kept. The result is a packed tile sheet, not a reconstruction of the map;
-no map indices or flip flags are saved.
+kept. A text file alongside the output PNG, with the same basename and a
+`.txt` extension, contains the original grid as space-separated tile numbers.
+Numbers are zero-based, ordered left-to-right and then top-to-bottom in the
+packed sheet; `-1` denotes an empty cell. Mirrored cells use the same number
+as their first orientation; flip flags are not saved. Neither output file is
+overwritten.
 
 ## Limitations
 
